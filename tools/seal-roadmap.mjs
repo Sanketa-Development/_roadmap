@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { seal } from '../assets/crypto.mjs';
 import { validate } from '../assets/model.mjs';
 
@@ -23,13 +24,17 @@ export async function readPassword() {
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const source = resolve(process.argv[2] || resolve(root, '../_docs/roadmap/source.json'));
+  const { values, positionals } = parseArgs({ options: { project: { type: 'string', default: 'sanketa' } }, allowPositionals: true });
+  const project = values.project;
+  if (!['sanketa', 'tantra'].includes(project) || positionals.length > 1) throw new Error('Use --project sanketa|tantra with an optional private source path');
+  const sourceName = project === 'tantra' ? 'tantra.json' : 'source.json';
+  const source = resolve(positionals[0] || resolve(root, '../_docs/roadmap', sourceName));
   const within = relative(root, source);
   if (!isAbsolute(within) && within.split(sep)[0] !== '..') throw new Error('Keep plaintext source outside the public repository');
   const password = await readPassword();
-  const payload = validate(JSON.parse(await readFile(source, 'utf8')));
+  const payload = validate(JSON.parse(await readFile(source, 'utf8')), project);
   await mkdir(resolve(root, 'assets'), { recursive: true });
-  const output = resolve(root, 'assets/roadmap.enc.json');
+  const output = resolve(root, 'assets', project === 'tantra' ? 'tantra.enc.json' : 'roadmap.enc.json');
   await writeFile(output, JSON.stringify(await seal(payload, password)) + '\n');
   console.log(JSON.stringify({ encrypted: true, project: payload.project.name, checkpoints: payload.project.groups.length, output }));
 }

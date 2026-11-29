@@ -17,6 +17,7 @@ class Node {
 }
 (async () => {
   const root = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'roadmap.html'), 'utf8');
   const { readPassword } = await import(pathToFileURL(path.join(__dirname, 'seal-roadmap.mjs')));
   const { unseal } = await import(pathToFileURL(path.join(root, 'assets/crypto.mjs')));
   const model = await import(pathToFileURL(path.join(root, 'assets/model.mjs')));
@@ -31,7 +32,6 @@ class Node {
   const code = fs.readFileSync(path.join(root, 'assets/roadmap.mjs'), 'utf8').replace(/^import .*;\r?$/gm, '');
   function start(fixture) {
     const body = new Node('body'), handlers = {}, location = { hash: '' };
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
       const node = new Node(match[1]); node.id = match[3]; node.className = /class="([^"]+)"/.exec(match[2])?.[1] || ''; node.hidden = /\bhidden\b/.test(match[2]); body.append(node);
     }
@@ -46,7 +46,6 @@ class Node {
   assert(!app.get('remember').checked && !app.get('password').value, 'Remember starts off');
   if (process.argv.includes('--server')) {
     const page = app.get('view-server'), server = data.project.server;
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     assert.match(html, /<a href="#server" data-route="server">[^\n]*>Server<\/a>/);
     assert.equal(page.textContent, '', 'Server details stay unavailable until unlock');
     app.get('password').value = password; await app.get('access-form').fire('submit'); app.route('#server');
@@ -143,7 +142,6 @@ class Node {
     const legacy = start(legacyData); legacy.get('password').value = password; await legacy.get('access-form').fire('submit'); legacy.route('#patch-notes');
     assert.equal(legacy.get('patch-notes-list').querySelectorAll('.patch-note').length, 0, 'Development updates must never become player patch notes');
     assert(legacy.get('patch-notes-list').textContent.includes('No published game patch notes'));
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     assert(/data-route="updates"[\s\S]*?<\/a>\s*<a href="#patch-notes"/.test(html), 'Patch Notes follows Updates');
     console.log(JSON.stringify({result:'passed',scope:'patch notes',notes:rows.length,entries:expected.reduce((n,note)=>n+note.entries.length,0),publishedGameNotesOnly:true,releaseLabels:true,typedEntries:true,expandCollapse:true,lockedContentCleared:true,journalFallbackDisabled:true,layout:'not visually checked'})); return;
   }
@@ -152,7 +150,6 @@ class Node {
     app.get('password').value = password;await app.get('access-form').fire('submit');app.route('#quests');
     assert.equal(model.route('#quests'), 'quests');assert(!app.get('view-quests').hidden && app.get('view-items').hidden);
     assert.equal(app.get('page-title').textContent, 'Quests');
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     assert(html.indexOf('href="#quests"') > html.indexOf('href="#items"') && html.indexOf('href="#quests"') < html.indexOf('href="#worlds"'), 'Quests follows Items in navigation');
     const page = app.get('view-quests'), tabs = page.querySelectorAll('.quest-tab'), entries = data.quests.groups.flatMap(group => group.quests);
     assert.equal(tabs.length, data.quests.groups.length);assert.equal(data.quests.groups[0].title, 'Tutorial Quests');assert.equal(data.quests.groups[1].title, "Beginner's Quests");
@@ -229,7 +226,6 @@ class Node {
     await app.get('item-reset').fire('click');assert.deepEqual(ids(), sorted(raw));
     tab('weapons').events.keydown({key:'ArrowRight', preventDefault() {}});
     assert.equal(tab('defence').attrs['aria-selected'], 'true');assert.deepEqual(ids(), sorted(flat(defence)));
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     assert(html.indexOf('data-route="items"') > html.indexOf('data-route="skills"'));
     await app.get('lock').fire('click');assert.equal(page.textContent, '', 'Lock clears the item catalog');
     console.log(JSON.stringify({result:'passed', route:'items', items:catalog.total, tabs:catalog.groups.length, ascendingIds:true, multiTypeAndTribeFilters:true, handedness:true, unrestrictedItems:true, resetAndSearch:true, keyboardTabs:true, clearedOnLock:true}));return;

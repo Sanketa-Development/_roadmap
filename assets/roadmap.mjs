@@ -1,15 +1,28 @@
 import { unseal } from './crypto.mjs';
-import { route, filteredGroups, itemCategoryRows, filteredItemRows, validate, checklistPercent, patchNoteRecords } from './model.mjs?v=20261127-server-tracks';
+import { route, filteredGroups, itemCategoryRows, filteredItemRows, validate, checklistPercent, patchNoteRecords } from './model.mjs?v=20261129-projects';
 import { createSkillRecordingDialog, loadSkillPreview, renderPreviewSections } from './preview.mjs?v=20261128-k2-ui-dialogs';
 
 const $ = selector => document.querySelector(selector);
-const storageKey = 'sanketa.roadmap.remembered-password.v1';
+const isTantra = new URLSearchParams(location.search || '').get('project') === 'tantra';
+const projectId = isTantra ? 'tantra' : 'sanketa';
+const projectName = isTantra ? 'Tantra' : 'Sanketa';
+const storageKey = `${projectId}.roadmap.remembered-password.v1`;
+const availableSections = new Set();
 const form = $('#access-form'), password = $('#password'), remember = $('#remember'), error = $('#access-error'), submit = $('#enter');
 let payload, envelope, search = '', status = 'all', skillStatus = 'all', itemQuery = '';
 let itemCategory = 'weapons', questCategory = 'tutorial';
 let previewData, previewSections, skillRecording;
 const itemSelection = {types: new Set(), grips: new Set(), tribes: new Set()};
 const itemTribes = ['Naga', 'Kimnara', 'Asura', 'Rakshasa', 'Yaksha', 'Gandharva', 'Deva', 'Garuda'];
+
+if (isTantra) {
+  document.body.dataset.project = projectId;
+  document.title = `${projectName} — Private roadmap`;
+  document.querySelectorAll('[data-project-name]').forEach(node => node.textContent = 'TANTRA');
+  $('#access-tagline').textContent = 'TANTRA DEVELOPMENT';
+  $('#access-title').textContent = 'Tantra Roadmap';
+  $('#access-summary').textContent = 'Follow the client, world, and gameplay milestones for Tantra.';
+}
 
 function recall() {
   try { const saved = localStorage.getItem(storageKey); remember.checked = saved !== null; password.value = saved || ''; }
@@ -25,12 +38,12 @@ form.addEventListener('submit', async event => {
   try {
     if (!crypto.subtle) throw new Error('secure-context');
     if (!envelope) {
-      const response = await fetch('assets/roadmap.enc.json', { cache: 'no-store' });
+      const response = await fetch(isTantra ? 'assets/tantra.enc.json' : 'assets/roadmap.enc.json', { cache: 'no-store' });
       if (!response.ok) throw new Error('download');
       envelope = await response.json();
     }
-    const opened = validate(await unseal(envelope, password.value));
-    previewData = await loadSkillPreview(password.value).catch(() => null);
+    const opened = validate(await unseal(envelope, password.value), projectId);
+    if (!isTantra) previewData = await loadSkillPreview(password.value).catch(() => null);
     if (remember.checked) { try { localStorage.setItem(storageKey, password.value); } catch { remember.checked = false; } }
     else forget();
     payload = opened;
@@ -40,7 +53,7 @@ form.addEventListener('submit', async event => {
   } catch (cause) {
     error.textContent = cause.message === 'secure-context' ? 'Open this page over HTTPS to continue.' : cause.message === 'download' || cause instanceof TypeError ? 'The roadmap could not load. Check your connection and try again.' : 'That password didn’t unlock the roadmap. Try again.';
     password.focus(); password.select();
-  } finally { submit.disabled = false; submit.textContent = 'Enter roadmap →'; }
+  } finally { submit.disabled = false; submit.textContent = 'Enter roadmap'; }
 });
 $('#lock').addEventListener('click', () => {
   payload = null; envelope = null;
@@ -49,7 +62,7 @@ $('#lock').addEventListener('click', () => {
   document.querySelectorAll('.view').forEach(page => page.replaceChildren());
   $('#source-dialog').close(); $('#source-text').textContent = '';
   $('#workspace').hidden = true; $('#access').hidden = false; document.body.classList.remove('unlocked');
-  document.title = 'Sanketa — Private roadmap'; error.textContent = ''; recall(); password.focus();
+  document.title = `${projectName} — Private roadmap`; error.textContent = ''; recall(); password.focus();
 });
 
 function el(tag, className = '', value) {
@@ -74,13 +87,15 @@ $('#close-source').addEventListener('click', () => $('#source-dialog').close());
 function overview() {
   const page = $('#view-overview'), project = payload.project;
   const hero = el('section', 'hero'), copy = el('div', 'hero-copy');
-  copy.append(el('span', 'eyebrow', 'THE DEVELOPMENT ROADMAP'), el('h2', '', 'A world worth\ncoming back to.'), el('p', 'hero-lead', project.description));
-  const actions = el('div', 'hero-actions'); actions.append(link('Explore the tasks ↗', '#tasks', 'primary-link'), link('Latest updates', '#updates', 'quiet-link')); copy.append(actions); hero.append(copy, el('span', 'hero-caption', 'A CLASSIC MMORPG MODERNISED')); page.append(hero);
+  copy.append(el('span', 'eyebrow', 'THE DEVELOPMENT ROADMAP'), el('h2', '', isTantra ? 'Tantra roadmap' : 'A world worth\ncoming back to.'), el('p', 'hero-lead', project.description));
+  const actions = el('div', 'hero-actions'); actions.append(link('Explore the tasks', '#tasks', 'primary-link'), link('Latest updates', '#updates', 'quiet-link')); copy.append(actions); hero.append(copy);
+  if (!isTantra) hero.append(el('span', 'hero-caption', 'A CLASSIC MMORPG MODERNISED'));
+  page.append(hero);
   const stats = el('section', 'stats');
   for (const [label, value, note] of [
     ['CHECKLIST PROGRESS', `${checklistPercent(project)}%`, `${project.done} of ${project.total} top-level tasks checked`],
     ['GATES RECORDED', `${project.accepted} / ${project.groups.length}`, 'Acceptance tracked separately'],
-    ['NATIVE WORLD SCOPE', '01—34', 'Full content acceptance stays explicit']
+    ...(!isTantra ? [['NATIVE WORLD SCOPE', '01—34', 'Full content acceptance stays explicit']] : [])
   ]) { const card = el('div', 'stat'); card.append(el('span', 'eyebrow', label), el('strong', '', value), el('span', 'muted', note)); if (label === 'CHECKLIST PROGRESS') card.append(progress(project)); stats.append(card); } page.append(stats);
   const heading = el('div', 'section-heading'); heading.append(el('div', '', 'The next chapters'), link('View all tasks ↗', '#tasks', 'text-link')); page.append(heading);
   const cards = el('div', 'checkpoint-grid');
@@ -91,7 +106,12 @@ function overview() {
     const bottom = el('div', 'card-bottom'); bottom.append(el('span', '', `${group.done} of ${group.total} tasks checked`), el('strong', 'phase-percentage', `${checklistPercent(group)}%`)); card.append(bottom); cards.append(card);
   } page.append(cards);
   const sources = el('section', 'sources'); sources.append(el('div', '', 'How progress is counted'), el('p', 'muted', payload.method));
-  const links = el('div', 'source-links'); links.append(sourceButton('Implementation plan', 'plan'), sourceButton('Progress notes', 'progress'), sourceButton('Remaining work', 'parity')); sources.append(links); page.append(sources);
+  const links = el('div', 'source-links');
+  for (const [label, key] of [['Implementation plan', 'plan'], ['Progress notes', 'progress'], ['Remaining work', 'parity']]) {
+    if (payload.documents[key]) links.append(sourceButton(label, key));
+  }
+  if (links.children.length) sources.append(links);
+  page.append(sources);
 }
 function taskNode(task, nested = false, details = null) {
   const row = el('div', `task${task.done ? ' checked' : ''}${nested ? ' nested' : ''}`), mark = el('span', 'task-mark', task.done ? '✓' : ''); mark.setAttribute('aria-label', task.done ? 'Checked' : 'Open');
@@ -452,13 +472,31 @@ function patchNotes() {
 }
 function build() {
   document.querySelectorAll('.view').forEach(page => page.replaceChildren());
-  overview(); tasks(); serverChecklist(); betaChecklist(); skills(); items(); quests(); worlds(); updates(); patchNotes();
-  previewSections = renderPreviewSections($('#view-preview'), previewData, el, button);
+  const project = payload.project;
+  const sections = [
+    ['overview', overview, true],
+    ['tasks', tasks, true],
+    ['server', serverChecklist, project.server],
+    ['beta', betaChecklist, project.beta],
+    ['skills', skills, payload.skills],
+    ['items', items, payload.items],
+    ['quests', quests, payload.quests],
+    ['worlds', worlds, payload.zones?.length],
+    ['updates', updates, true],
+    ['patch-notes', patchNotes, project.patchNotes?.length],
+    ['preview', () => { previewSections = renderPreviewSections($('#view-preview'), previewData, el, button); }, false]
+  ];
+  availableSections.clear();
+  for (const [name, render, hasContent] of sections) {
+    if (!isTantra || hasContent) { availableSections.add(name); render(); }
+  }
+  document.querySelectorAll('[data-route]').forEach(item => item.hidden = !availableSections.has(item.dataset.route));
   $('#review-date').textContent = `Source snapshot · ${payload.reviewed}`;
 }
 function showPage() {
   if (!payload) return;
-  const current = route(location.hash);
+  const requested = route(location.hash);
+  const current = availableSections.has(requested) ? requested : 'overview';
   const titles = { overview: 'Roadmap overview', tasks: 'The task board', server: 'Server', beta: 'BETA', skills: 'Skills', items: 'Items', quests: 'Quests', worlds: 'Worlds & scope', updates: 'Development updates', 'patch-notes': 'Patch Notes', preview: 'Preview' };
   if (current === 'preview') previewSections?.select(location.hash);
   else previewSections?.stop();
@@ -466,7 +504,7 @@ function showPage() {
   document.querySelectorAll('.view').forEach(page => page.hidden = page.id !== `view-${current}`);
   document.querySelectorAll('[data-route]').forEach(item => { if (item.dataset.route === current) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current'); });
   $('#review-date').textContent = current === 'skills' && payload.skills ? `Skill catalog · ${payload.skills.reviewed}` : current === 'items' && payload.items ? `Item catalog · ${payload.items.reviewed}` : current === 'quests' && payload.quests ? `Quest catalog · ${payload.quests.reviewed}` : `Source snapshot · ${payload.reviewed}`;
-  $('#page-title').textContent = titles[current]; document.title = `${titles[current]} — Sanketa`;
+  $('#page-title').textContent = titles[current]; document.title = `${titles[current]} — ${projectName}`;
   if (current === 'tasks') renderTasks();
   if (current === 'server') renderServerTrack();
   window.scrollTo({ top: 0, behavior: 'instant' });

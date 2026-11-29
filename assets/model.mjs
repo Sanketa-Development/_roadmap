@@ -45,9 +45,10 @@ export function filteredItemRows(rows, {query = '', types = [], grips = [], trib
     (!grips.length || grips.includes(item.grip)) &&
     (!tribes.length || !item.tribes.length || item.tribes.some(tribe => tribes.includes(tribe))));
 }
-export function validate(payload) {
+export function validate(payload, projectId = 'sanketa') {
   const project = payload.project;
-  if (payload.version !== 1 || project?.id !== 'sanketa' || project.name !== 'Sanketa' || !Array.isArray(project.groups) || !payload.documents) throw new Error('Invalid Sanketa roadmap');
+  const name = projectId === 'sanketa' ? 'Sanketa' : projectId === 'tantra' ? 'Tantra' : '';
+  if (!name || payload.version !== 1 || project?.id !== projectId || project.name !== name || !Array.isArray(project.groups) || !payload.documents) throw new Error('Invalid project roadmap');
   const tasks = project.groups.flatMap(group => group.tasks);
   if (project.total !== tasks.length || project.done !== tasks.filter(task => task.done).length || project.accepted !== project.groups.filter(group => group.gate?.done).length) throw new Error('Roadmap counts do not match the source');
   if (project.server !== undefined) {

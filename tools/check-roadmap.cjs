@@ -34,8 +34,10 @@ const { execFileSync } = require('node:child_process');
     assert.equal(crypto.createHash('sha256').update(raw).digest('hex'), source.sha256, source.title);
     assert.equal(raw.toString('utf8'), source.content, source.title);
   }
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  for (const match of html.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?[^\"]*)?"/g)) assert(fs.existsSync(path.join(root, match[1])), match[1]);
+  for (const page of ['index.html', 'roadmap.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    for (const match of html.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?[^\"]*)?"/g)) assert(fs.existsSync(path.join(root, match[1])), match[1]);
+  }
   for (const name of ['assets/roadmap-data.js', 'snapshot.json', 'reference']) assert(!fs.existsSync(path.join(root, name)), `Plaintext source must stay private: ${name}`);
   const files = execFileSync('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z']).toString().split('\0');
   for (const name of new Set(files)) {

@@ -1,10 +1,16 @@
-# Sanketa roadmap
+# Sanketa and Tantra roadmaps
 
 Website: https://sanketa-development.github.io/_roadmap/
 
-Sanketa is the only project shown. The site has Overview, Tasks, BETA, Skills, Items, Quests, Worlds & scope,
-Updates, Patch Notes, and Preview, with a responsive red, bronze and gold design using the supplied
-`bg0.jpg` and `site-background.jpg` Tantra artwork.
+The landing page opens two separate password-protected roadmaps built from one
+template. Sanketa keeps its existing checklist, catalogs, beta gates, updates,
+patch notes and previews. Tantra starts with Overview, Tasks and Updates and
+shows additional supported sections as project content is authored.
+
+Tantra uses navy and gold drawn from the Kathana III reference palette and
+optimized copies of `bg01.png` and `hero-character.png` from the supplied
+`___TANTRA` gallery. Old Sanketa section bookmarks redirect to the corresponding
+section in the shared template.
 
 Overall and phase percentages show checked top-level tasks divided by total
 top-level tasks, rounded to whole percentages. Counts remain visible; acceptance
@@ -25,7 +31,7 @@ PBKDF2-SHA-256 derives the key from the visitor's password with a random salt an
 separate password verifier. Decryption happens in the browser over HTTPS.
 
 **Remember password** is optional and off by default. When enabled, it saves the
-successful password in that browser's local storage and prefills the masked field
+successful password in that browser's project-specific local storage and prefills the masked field
 on return. It never unlocks automatically. Turning it off removes the saved value.
 Use it only on a device you trust.
 
@@ -40,16 +46,18 @@ main workspace. Refresh there, then run from this repository:
 
 ```powershell
 node tools/seal-roadmap.mjs
+node tools/seal-roadmap.mjs --project tantra
 ```
 
-Enter the agreed password at the hidden prompt. A custom private source JSON path
-can be supplied as the first argument. Do not put passwords in files or arguments.
-Only `assets/roadmap.enc.json` is written. Do not add plaintext source snapshots to
-this public repository.
+Enter the password for the selected project at the hidden prompt. The default
+command seals private `source.json` to `assets/roadmap.enc.json`. The Tantra
+command seals private `tantra.json` to `assets/tantra.enc.json`. Both accept an
+optional private source path. Keep passwords and plaintext source snapshots
+outside this public repository.
 
 Run `node tools/check-roadmap.cjs` and `node tools/check-rendered-content.cjs` with
 the password supplied at their hidden prompts. Push `main` to deploy through the
-existing GitHub Actions Pages workflow. Only `index.html` and `assets/` deploy.
+existing GitHub Actions Pages workflow. Only `index.html`, `roadmap.html`, and `assets/` deploy.
 No npm packages, server, external scripts, or Jekyll build are required.
 
 ## BETA

@@ -1,0 +1,149 @@
+/* Project selector and Tantra variation of the shared roadmap. */
+.project-hub {
+  --bg: #15161b;
+  --gold: #e4bd7d;
+  margin: 0;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 25% 0, #4e2825 0, transparent 54%),
+    radial-gradient(ellipse at 82% 16%, #213d57 0, transparent 52%),
+    var(--bg);
+}
+
+.project-directory {
+  width: min(71rem, calc(100% - 4rem));
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 5.5rem) 0 3rem;
+}
+
+.directory-header {
+  max-width: 40rem;
+  margin: 0 auto clamp(2rem, 5vw, 3.75rem);
+  text-align: center;
+}
+
+.directory-header img { object-fit: contain; margin-bottom: .9rem; }
+.directory-header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.8rem, 6vw, 5.125rem);
+  font-weight: 400;
+  letter-spacing: -.055em;
+  line-height: 1.04;
+  color: #fff0d8;
+}
+.directory-header p { margin-top: 1rem; color: #d2c5b9; font-size: 1rem; }
+
+.directory-projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.project-card {
+  --card-line: #74504a;
+  --card-bg: #26181a;
+  --card-description: #d1bbb0;
+  color: #fff1db;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-line);
+  background: var(--card-bg);
+  border-radius: .75rem;
+  overflow: hidden;
+  box-shadow: 0 1.25rem 2.75rem #0004;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.project-card:hover { border-color: var(--gold); transform: translateY(-.25rem); }
+.tantra-card {
+  --card-line: #49637b;
+  --card-bg: #182735;
+  --card-description: #c2ccd8;
+}
+.project-art {
+  position: relative;
+  isolation: isolate;
+  height: clamp(12rem, 23vw, 17.5rem);
+  overflow: hidden;
+}
+.sanketa-card .project-art {
+  background: #4e2e27 url("bg0.jpg") center 43% / cover no-repeat;
+}
+.tantra-card .project-art {
+  background: radial-gradient(ellipse at 59% 49%, #637e9a, #304d68 57%, #192a3d 95%);
+}
+.tantra-card .project-art img {
+  position: absolute;
+  width: 92%;
+  height: auto;
+  top: -10%;
+  left: 4%;
+  object-fit: contain;
+}
+.project-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 62%, var(--card-bg));
+}
+.project-card-copy { display: flex; flex-direction: column; flex: 1; padding: .8rem 1.75rem 1.65rem; }
+.project-card-copy h2 { font-size: clamp(1.95rem, 4vw, 2.9rem); }
+.project-card-copy p { color: var(--card-description); font-size: 1rem; margin: .75rem 0 1.4rem; }
+.project-link {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: auto;
+  border: 1px solid #d1a667;
+  border-radius: .35rem;
+  padding: .55rem .95rem;
+  color: #241b19;
+  background: var(--gold);
+  font-size: .9rem;
+  font-weight: 650;
+}
+.project-card:hover .project-link { background: #f2d6a4; }
+
+.project-switch { align-self: flex-start; color: var(--soft); font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; }
+.project-switch:hover { color: var(--gold); }
+.access-form-area .project-switch { margin-bottom: 1.5rem; }
+.sidebar-bottom .project-switch { display: inline-block; }
+.access-copy { margin-bottom: 1.125rem; }
+
+[data-project="tantra"] {
+  --bg: #121d2a;
+  --panel: #1b2b3b;
+  --panel-light: #233849;
+  --ink: #fff2da;
+  --muted: #c3cdd5;
+  --line: #4d6172;
+  --gold: #e7bf7e;
+  --soft: #e1c6a2;
+  background: radial-gradient(ellipse at 26% 4%, #394e65, transparent 72%), var(--bg);
+}
+[data-project="tantra"] .access-story:before {
+  background: #382418 url("tantra-classic.webp") 35% center / cover no-repeat;
+  opacity: 1;
+}
+[data-project="tantra"] .access-story:after { background: linear-gradient(180deg, #231710bb, #1a182524 38%, #131d2be8 92%); }
+[data-project="tantra"] .access-form-area { background: linear-gradient(150deg, #24374c, #162332 88%); }
+[data-project="tantra"] .access-symbol, [data-project="tantra"] #password { border-color: var(--line); }
+[data-project="tantra"] #password { background: #14202e; }
+[data-project="tantra"] #password::placeholder, [data-project="tantra"] .access-footnote { color: #b3becd; }
+[data-project="tantra"] .sidebar, [data-project="tantra"] .workspace-header { background: #172534; }
+[data-project="tantra"] .main-column { background: linear-gradient(180deg, #18233368, #121e2bef); }
+[data-project="tantra"] .sidebar nav a { color: #cad1d6; }
+[data-project="tantra"] .sidebar nav a:hover,
+[data-project="tantra"] .sidebar nav a[aria-current] { background: #2a4052; border-color: #516b82; color: var(--ink); }
+[data-project="tantra"] .hero { background: #1e2a3a url("tantra-classic.webp") center 43% / cover no-repeat; }
+[data-project="tantra"] .hero:before { background: linear-gradient(90deg, #151c2af5, #172231b5 55%, #1e2a3a28); }
+[data-project="tantra"] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--panel); }
+[data-project="tantra"] .stat, [data-project="tantra"] .checkpoint,
+[data-project="tantra"] .task-group, [data-project="tantra"] .update,
+[data-project="tantra"] .search { background: var(--panel); }
+
+@media (max-width: 650px) {
+  .project-directory { width: min(36rem, calc(100% - 2rem)); }
+  .directory-projects { grid-template-columns: 1fr; gap: 1rem; }
+  .project-art { height: 10.25rem; }
+  .project-card-copy { padding-inline: 1.25rem; }
+  [data-project="tantra"] .stats { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card { transition: none; }
+  .project-card:hover { transform: none; }
+}
