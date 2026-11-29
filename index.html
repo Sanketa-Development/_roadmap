@@ -14,7 +14,7 @@
     import { routes } from './assets/model.mjs';
     // Older Sanketa bookmarks linked directly to sections on this page.
     if (routes.includes(location.hash.slice(1).split('?')[0].toLowerCase())) {
-      location.replace('roadmap.html' + location.hash);
+      location.replace('sanketa.html' + location.hash);
     }
   </script>
 </head>
@@ -26,7 +26,7 @@
       <p>Choose a project to see its development progress, tasks, and updates.</p>
     </header>
     <div class="directory-projects">
-      <a class="project-card sanketa-card" href="roadmap.html" aria-labelledby="sanketa-project">
+      <a class="project-card sanketa-card" href="sanketa.html" aria-labelledby="sanketa-project">
         <div class="project-art" aria-hidden="true"></div>
         <div class="project-card-copy">
           <h2 id="sanketa-project">Sanketa Roadmap</h2>
@@ -34,7 +34,7 @@
           <span class="project-link">Open Sanketa</span>
         </div>
       </a>
-      <a class="project-card tantra-card" href="roadmap.html?project=tantra" aria-labelledby="tantra-project">
+      <a class="project-card tantra-card" href="tantra.html" aria-labelledby="tantra-project">
         <div class="project-art" aria-hidden="true"><img src="assets/tantra-hero.webp" alt="" width="1000" height="714"></div>
         <div class="project-card-copy">
           <h2 id="tantra-project">Tantra Roadmap</h2>

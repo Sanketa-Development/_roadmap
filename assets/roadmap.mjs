@@ -3,7 +3,7 @@ import { route, filteredGroups, itemCategoryRows, filteredItemRows, validate, ch
 import { createSkillRecordingDialog, loadSkillPreview, renderPreviewSections } from './preview.mjs?v=20261128-k2-ui-dialogs';
 
 const $ = selector => document.querySelector(selector);
-const isTantra = new URLSearchParams(location.search || '').get('project') === 'tantra';
+const isTantra = document.body.dataset.project === 'tantra';
 const projectId = isTantra ? 'tantra' : 'sanketa';
 const projectName = isTantra ? 'Tantra' : 'Sanketa';
 const storageKey = `${projectId}.roadmap.remembered-password.v1`;
@@ -14,15 +14,6 @@ let itemCategory = 'weapons', questCategory = 'tutorial';
 let previewData, previewSections, skillRecording;
 const itemSelection = {types: new Set(), grips: new Set(), tribes: new Set()};
 const itemTribes = ['Naga', 'Kimnara', 'Asura', 'Rakshasa', 'Yaksha', 'Gandharva', 'Deva', 'Garuda'];
-
-if (isTantra) {
-  document.body.dataset.project = projectId;
-  document.title = `${projectName} — Private roadmap`;
-  document.querySelectorAll('[data-project-name]').forEach(node => node.textContent = 'TANTRA');
-  $('#access-tagline').textContent = 'TANTRA DEVELOPMENT';
-  $('#access-title').textContent = 'Tantra Roadmap';
-  $('#access-summary').textContent = 'Follow the client, world, and gameplay milestones for Tantra.';
-}
 
 function recall() {
   try { const saved = localStorage.getItem(storageKey); remember.checked = saved !== null; password.value = saved || ''; }

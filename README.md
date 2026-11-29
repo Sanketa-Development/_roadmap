@@ -2,15 +2,15 @@
 
 Website: https://sanketa-development.github.io/_roadmap/
 
-The landing page opens two separate password-protected roadmaps built from one
-template. Sanketa keeps its existing checklist, catalogs, beta gates, updates,
+The landing page opens two password-protected pages, `sanketa.html` and
+`tantra.html`, with shared styles and roadmap code. Sanketa keeps its existing checklist, catalogs, beta gates, updates,
 patch notes and previews. Tantra starts with Overview, Tasks and Updates and
 shows additional supported sections as project content is authored.
 
 Tantra uses navy and gold drawn from the Kathana III reference palette and
 optimized copies of `bg01.png` and `hero-character.png` from the supplied
-`___TANTRA` gallery. Old Sanketa section bookmarks redirect to the corresponding
-section in the shared template.
+`___TANTRA` gallery. Old landing-page section bookmarks open Sanketa. The former
+`roadmap.html` page forwards bookmarks to the appropriate project.
 
 Overall and phase percentages show checked top-level tasks divided by total
 top-level tasks, rounded to whole percentages. Counts remain visible; acceptance
@@ -57,7 +57,8 @@ outside this public repository.
 
 Run `node tools/check-roadmap.cjs` and `node tools/check-rendered-content.cjs` with
 the password supplied at their hidden prompts. Push `main` to deploy through the
-existing GitHub Actions Pages workflow. Only `index.html`, `roadmap.html`, and `assets/` deploy.
+existing GitHub Actions Pages workflow. It deploys the landing page, both
+project pages, the bookmark redirect, and `assets/`.
 No npm packages, server, external scripts, or Jekyll build are required.
 
 ## BETA

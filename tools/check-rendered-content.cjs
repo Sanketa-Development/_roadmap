@@ -17,7 +17,7 @@ class Node {
 }
 (async () => {
   const root = path.resolve(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'roadmap.html'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'sanketa.html'), 'utf8');
   const { readPassword } = await import(pathToFileURL(path.join(__dirname, 'seal-roadmap.mjs')));
   const { unseal } = await import(pathToFileURL(path.join(root, 'assets/crypto.mjs')));
   const model = await import(pathToFileURL(path.join(root, 'assets/model.mjs')));

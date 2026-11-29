@@ -34,7 +34,7 @@ const { execFileSync } = require('node:child_process');
     assert.equal(crypto.createHash('sha256').update(raw).digest('hex'), source.sha256, source.title);
     assert.equal(raw.toString('utf8'), source.content, source.title);
   }
-  for (const page of ['index.html', 'roadmap.html']) {
+  for (const page of ['index.html', 'sanketa.html', 'tantra.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     for (const match of html.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?[^\"]*)?"/g)) assert(fs.existsSync(path.join(root, match[1])), match[1]);
   }
