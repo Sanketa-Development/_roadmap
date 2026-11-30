@@ -18,8 +18,10 @@ gates and nested tasks stay separate. This is checklist progress, not a weighted
 overall game-completion score.
 The 15 November 2026 refresh replaces retired migration/OGRE/repeated-test work
 with 50 maintained feature/release tasks. Quest Editor added one task; the
-18 November refresh adds Map Editor, NPC Editor and the reported warehouse hang
-for54 total,46 checked. These are checklist records; acceptance gates stay open.
+18 November refresh added Map Editor, NPC Editor and the reported warehouse hang
+for 46 of 54 checked. The current checklist has 47 of 53 checked after recording
+Vedi Kruma's verified OVH startup and moving real-money payments out of scope.
+Vedi Kruma's gameplay acceptance remains open.
 Its percentage is not comparable with
 the historical 183/264 (69%) checklist. Historical source plans stay labeled as
 such. Worlds lists registered online/offline profiles, including disabled and

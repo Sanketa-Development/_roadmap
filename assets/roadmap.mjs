@@ -431,7 +431,7 @@ function worlds() {
   for (const zone of payload.zones) {
     const card = el('article', 'world-card'); card.append(el('span', 'chapter-number', zone.zone.replace('Zone', 'ZONE ')), el('h3', '', zone.name), el('p', 'muted', `Native map ${zone.map}`), badge(zone.onlineEnabled ? 'Online enabled' : 'Online disabled', zone.onlineEnabled), badge(zone.offlineEnabled ? 'Offline enabled' : 'Offline disabled', zone.offlineEnabled), badge(zone.baselineAccepted ? 'Entry / travel recorded' : 'Entry / travel open', zone.baselineAccepted), el('p', 'world-limit', zone.note || 'Full content acceptance · Open')); grid.append(card);
   } page.append(grid);
-  const note = el('div', 'scope-note'); note.append(el('h3', '', 'Registered zones and remaining data'), el('p', 'muted', 'The native ID contract supports 1–255. This snapshot lists registered profiles and offline aliases; enabled configuration does not establish complete gameplay. Zone 25 remains disabled pending matching map data; source Zone 33 has an unresolved identity.'), sourceButton('Review the remaining work', 'parity')); page.append(note);
+  const note = el('div', 'scope-note'); note.append(el('h3', '', 'Registered zones and remaining data'), el('p', 'muted', 'Zone IDs range from 1 to 255. Each zone card records its configuration and the gameplay checks still open.'), sourceButton('Review the remaining work', 'parity')); page.append(note);
 }
 function updates() {
   const page = $('#view-updates'), intro = el('div', 'page-intro'); intro.append(el('span', 'eyebrow', 'FROM THE DEVELOPMENT JOURNAL'), el('h2', '', 'Progress, as it happens.'), el('p', 'muted', 'Dated checkpoints retain the scope and limits of their recorded evidence.')); page.append(intro);
