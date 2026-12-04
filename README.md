@@ -16,16 +16,11 @@ Overall and phase percentages show checked top-level tasks divided by total
 top-level tasks, rounded to whole percentages. Counts remain visible; acceptance
 gates and nested tasks stay separate. This is checklist progress, not a weighted
 overall game-completion score.
-The 15 November 2026 refresh replaces retired migration/OGRE/repeated-test work
-with 50 maintained feature/release tasks. Quest Editor added one task; the
-18 November refresh added Map Editor, NPC Editor and the reported warehouse hang
-for 46 of 54 checked. The current checklist has 47 of 53 checked after recording
-Vedi Kruma's verified OVH startup and moving real-money payments out of scope.
-Vedi Kruma's gameplay acceptance remains open.
-Its percentage is not comparable with
-the historical 183/264 (69%) checklist. Historical source plans stay labeled as
-such. Worlds lists registered online/offline profiles, including disabled and
-alias records, without treating enabled profiles as fully accepted maps.
+The Sanketa board records client patch 0.1.7 and tracks OVH deployment and
+in-game acceptance separately. The standalone offline warehouse investigation
+remains in the historical updates. Tantra tracks its own Unreal and K2
+verification, including gameplay that relies on shared services. Worlds lists
+registered profiles and their available evidence.
 
 The roadmap and its source documents are AES-256-GCM encrypted before publication.
 PBKDF2-SHA-256 derives the key from the visitor's password with a random salt and
