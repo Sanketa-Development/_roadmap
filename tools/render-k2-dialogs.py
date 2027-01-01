@@ -209,32 +209,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("k2", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--hpk-reader", type=Path, required=False)
-    parser.add_argument("--raw-client", action="store_true")
+    parser.add_argument("--hpk-reader", type=Path, required=True)
     parser.add_argument("--font", type=Path, required=True)
     args = parser.parse_args()
-    read_hpk = None if args.raw_client else run_path(str(args.hpk_reader))["entries"]
+    read_hpk = run_path(str(args.hpk_reader))["entries"]
     ui, output = args.k2, args.output
-    version = "k6" if args.raw_client else "k2"
-    sources = SOURCES
-    if args.raw_client:
-        client = ui
-        ui = client / "resource/UI"
-        sources = {group: (source.replace(".K2", ""), ()) for group, (source, _) in SOURCES.items()}
-        compiler = run_path(str(Path(__file__).resolve().parents[2] / "_client/source/tools/import-k2-ui.py"))
-        sheets = compiler["catalog"](client / "system/ClientRes.txl")
-        intro = compiler["compile_sys"](ui / "IntroUIInfo.sys", "intro", sheets)
-        layout = (ui / "K6PH2/Layout.tsv").read_text(encoding="utf-8").splitlines()
-        layout.extend("\t".join(map(str, row)) for row in intro)
-    else:
-        layout = (ui / "Layout.tsv").read_text(encoding="utf-8").splitlines()
     media = output / "media"
     media.mkdir(parents=True, exist_ok=True)
 
     bitmaps, buttons, placements = {}, {}, defaultdict(list)
     index_ids = set()
-    header, *rows = layout
-    if header not in ("K2UI\t1", "K6PH2UI\t1"):
+    header, *rows = (ui / "Layout.tsv").read_text(encoding="utf-8").splitlines()
+    if header != "K2UI\t1":
         raise ValueError("Unsupported K2 layout index")
     for line in rows:
         kind, group, identifier, *fields = line.split("\t")
@@ -251,29 +237,19 @@ def main():
 
     font = ImageFont.truetype(str(args.font), 11)
     catalogue, seen, missing = [], set(), {}
-    consumed_files = {"K6PH2/Layout.tsv" if args.raw_client else "Layout.tsv"}
-    for group, (source, archives) in sources.items():
+    consumed_files = {"Layout.tsv"}
+    for group, (source, archives) in SOURCES.items():
         captions = button_captions(ui / source)
         originals = {}
         for archive in archives:
             _, entries = read_hpk(ui / archive)
             for name, contents in entries:
                 originals.setdefault(name.decode("cp949").casefold(), contents)
-        if args.raw_client:
-            folders = ([ui / "K6PH2/MAINUI", ui / "MAINUI"] if group == "main" else
-                       [ui / "INTROUI", ui / "IntroUIetc", ui / "IntroUIChar"] if group == "intro" else
-                       [client / "resource/etc"])
-            for folder in folders:
-                for file in folder.glob("*"):
-                    if file.is_file():
-                        originals.setdefault(file.name.casefold(), file)
         consumed_files.update((source, *archives))
 
         @lru_cache(maxsize=256)
         def image_for(name, width=0, height=0):
             data = originals[name.casefold()]
-            if isinstance(data, Path):
-                data = data.read_bytes()
             with Image.open(BytesIO(data)) as original:
                 image = original.convert("RGBA")
             if data.startswith(b"BM") or name.casefold() in KEYED_TGAS:
@@ -299,7 +275,7 @@ def main():
             if identity in seen:
                 raise ValueError(f"Duplicate K2 dialog {identity}")
             seen.add(identity)
-            entry = {"id": f"{version}-{group}-{number}", "group": group, "number": number,
+            entry = {"id": f"k2-{group}-{number}", "group": group, "number": number,
                      "name": name, "title": title_for(name, number, group), "source": source}
             catalogue.append(entry)
             layers, unresolved = [], set()
@@ -325,9 +301,7 @@ def main():
                 caption = None
                 if kind == "C":
                     caption = captions.get(index)
-                    index = buttons.get((group, index), -1)
-                    if index < 0 and args.raw_client:
-                        unresolved.add(f"button {control}")
+                    index = buttons[group, index]
                     if caption:
                         dx, dy, w, h = caption[4]
                         x += dx
@@ -346,12 +320,12 @@ def main():
                     return
                 source_width = rail_width or width
                 image = Image.new("RGBA", (1, 1), rgba) if solid else image_for(file, source_width, height)
-                if (not args.raw_client) and (file.casefold() in FULL_ART or (identity == ("main", 1092) and index in (816, 817))):
+                if file.casefold() in FULL_ART or (identity == ("main", 1092) and index in (816, 817)):
                     width, height = image.size
                 width, height = rail_width or width or image.width, height or image.height
                 if kind != "C" or caption:
                     width, height = max(1, math.floor(width * w + .5)), max(1, math.floor(height * h + .5))
-                if not args.raw_client and kind == "C" and identity == ("main", 1096) and control == 113:
+                if kind == "C" and identity == ("main", 1096) and control == 113:
                     # HTStatus creates this control at 64 × 19. The K2 SYS
                     # reuses the wide caption sprite next to the wallet fields.
                     width, height = 64, 19
@@ -369,38 +343,20 @@ def main():
                 if image.getbbox():
                     layers.append((image, int(x), int(y)))
 
-            if group == "load" and args.raw_client:
-                # The modern developer client draws the loading UI over 16:9 artwork.
-                background = image_for("LOAD_TYPE6.bmp" if number == 100 else "LOAD_TYPE7.bmp")
-                canvas = background.resize((1280, 720), Image.Resampling.LANCZOS)
-                def transparent_loading(file, size):
-                    image = image_for(file).crop((0, 0, *size))
-                    # Remove the black matte while retaining the authored colored glyphs.
-                    alpha = image.getchannel("R").point(lambda v: min(255, v * 3))
-                    image.putalpha(alpha)
-                    return image
-                label = transparent_loading("LOAD_TEXT.BMP", (145, 64))
-                dot = transparent_loading("LOAD_POINT.BMP", (8, 8))
-                canvas.alpha_composite(label, (15, 641))
-                for x in range(164, 1265, 15):
-                    canvas.alpha_composite(dot, (x, 683))
-                canvas.save(media / f"{entry['id']}.webp", lossless=True, method=4)
-                entry.update(width=canvas.width, height=canvas.height, status="art", example=True)
-                continue
-            if group == "load" and not args.raw_client:
+            if group == "load":
                 layers.append((image_for("LOAD_TYPE4.bmp" if number == 100 else "LOAD_TYPE1.bmp"), 0, 0))
             rows = dialog_placements(group, placements[identity], lines)
-            rails = bottom_rail(group, rows, bitmaps, image_for("RECT_RIGHT_BOT.BMP").size) if group == "main" and not args.raw_client else {}
+            rails = bottom_rail(group, rows, bitmaps, image_for("RECT_RIGHT_BOT.BMP").size) if group == "main" else {}
             for kind, fields in rows:
                 # The refinery indicator is a running-action progress sprite.
                 # The static gallery opens on the idle control state.
-                if not args.raw_client and identity == ("main", 1008) and kind == "I" and fields[0] == "340":
+                if identity == ("main", 1008) and kind == "I" and fields[0] == "340":
                     continue
                 place(kind, fields, rails.get(tuple(fields), 0))
             controls, static_labels = authored_controls(lines)
             for fields in controls:
                 place("I", fields)
-            if not args.raw_client and group == "main" and number in EXAMPLE_VALUES:
+            if group == "main" and number in EXAMPLE_VALUES:
                 entry["example"] = True
                 for field, value in zip(edit_fields(lines), EXAMPLE_VALUES[number], strict=True):
                     bitmap_id, x, y, width, height = map(int, field[:5])
@@ -437,7 +393,7 @@ def main():
             top = min(y for _, _, y in layers)
             right = max(x + image.width for image, x, _ in layers)
             bottom = max(y + image.height for image, _, y in layers)
-            if group == "load" and not args.raw_client:
+            if group == "load":
                 left, top = 0, 0
                 right, bottom = (1024, 768) if number == 100 else (800, 600)
             canvas = Image.new("RGBA", (right - left, bottom - top),
@@ -453,7 +409,7 @@ def main():
     report = {"dialogs": catalogue, "unresolved": missing,
               "sourceHashes": {name: hashlib.sha256((ui / name).read_bytes()).hexdigest()
                                for name in sorted(consumed_files)}}
-    (output / f"{version.upper()}-DIALOGS.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output / "K2-DIALOGS.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"{len(catalogue)} dialogs, {sum(d['status'] == 'art' for d in catalogue)} with art, "
           f"{len(missing)} with unresolved artwork references")
 

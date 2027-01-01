@@ -9,6 +9,10 @@ const root = resolve(process.argv[2]);
 const version = process.argv[3] === 'k6' ? 'k6' : 'k2';
 const field = version + 'Dialogs';
 const {dialogs} = JSON.parse(await readFile(resolve(root, version.toUpperCase() + '-DIALOGS.json'), 'utf8'));
+if (version === 'k6' && dialogs.some(d => d.missing || (d.status === 'art' &&
+    (d.source !== 'RAW_CLIENT' || !(d.width > 1 && d.height > 1))))) {
+  throw new Error('K6 needs native RAW_CLIENT captures with valid dimensions and resolved artwork.');
+}
 const output = new URL('../assets/preview/', import.meta.url);
 const indexPath = new URL('index.enc.json', output);
 const password = await readPassword();

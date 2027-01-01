@@ -177,10 +177,11 @@ function renderUiDialogs(panel, data, el, button, version) {
   const dialogs = data?.[version === "K6" ? "k6Dialogs" : "k2Dialogs"] ?? [];
   const reservedCount = dialogs.filter(dialog => dialog.status === 'reserved').length;
   const intro = el('div', 'page-intro');
-  intro.append(el('h2', '', version + ' UI'), el('p', '', 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.'));
-  if (version === 'K6') {
-    intro.append(el('p', 'muted', 'RAW_CLIENT layout preview. Some resource IDs resolve to unrelated files or missing textures. Affected dialogs are partial and may differ from the running client.'));
-  }
+  const native = version === 'K6';
+  const description = native
+    ? 'Captured from RAW_CLIENT. Character values are examples. Live lists, maps and player items depend on the game session.'
+    : 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.';
+  intro.append(el('h2', '', version + ' UI'), el('p', '', description));
   panel.append(intro);
   if (!dialogs.length) {
     panel.append(el('p', 'empty-state', 'The ' + version + ' dialog catalog is unavailable.'));
@@ -197,7 +198,10 @@ function renderUiDialogs(panel, data, el, button, version) {
   search.setAttribute('aria-label', search.placeholder);
   const family = el('select');
   family.setAttribute('aria-label', 'Dialog group');
-  const families = [['', 'All UI dialogs'], ...Object.entries(groups)];
+  const families = [['', native ? 'All captured dialogs' : 'All UI dialogs'], ...Object.entries(groups)];
+  if (native) {
+    families.push(['runtime', 'Live controls'], ['legacy', 'SYS declarations without captures']);
+  }
   if (reservedCount) families.push(['reserved', `Reserved IDs (${reservedCount})`]);
   for (const [id, label] of families) {
     const option = el('option', '', label);
@@ -224,7 +228,7 @@ function renderUiDialogs(panel, data, el, button, version) {
   gallery.append(sidebar, viewer);
   panel.append(gallery);
 
-  let selected = dialogs.find(dialog => dialog.id === version.toLowerCase() + '-main-1007') ?? dialogs[0];
+  let selected = dialogs.find(dialog => dialog.id === (native ? 'k6-main-204' : 'k2-main-1007')) ?? dialogs[0];
   let request, url;
   let active = false;
   function release() {
@@ -238,7 +242,11 @@ function renderUiDialogs(panel, data, el, button, version) {
   async function show() {
     release();
     title.textContent = selected?.title ?? 'No matching dialogs';
-    meta.textContent = selected ? `${groups[selected.group]} · ${selected.number} · ${selected.name} · ${selected.source}` : '';
+    const related = selected?.related?.length ? ' · Related SYS IDs ' + selected.related.join(', ') : '';
+    meta.textContent = selected
+      ? [groups[selected.group], selected.number, selected.name === selected.title ? '' : selected.name, selected.source]
+          .filter(Boolean).join(' · ') + related
+      : '';
     if (!selected) {
       status.textContent = 'Try a different name, ID, or group.';
       return;
@@ -246,7 +254,7 @@ function renderUiDialogs(panel, data, el, button, version) {
     if (selected.status !== 'art') {
       status.textContent = selected.status === 'reserved'
         ? 'Reserved dialog ID. The source layout declares no visible controls.'
-        : 'The source layout contains no standalone artwork for this dialog.';
+        : selected.note || 'The source layout contains no standalone artwork for this dialog.';
       return;
     }
     if (!active) {
@@ -294,14 +302,23 @@ function renderUiDialogs(panel, data, el, button, version) {
     let first = null;
     let matches = 0;
     for (const {dialog, row} of rows) {
-      row.hidden = (dialog.status === 'reserved') !== onlyReserved ||
-        Boolean(!onlyReserved && family.value && dialog.group !== family.value) ||
-        !`${dialog.number} ${dialog.title} ${dialog.name}`.toLowerCase().includes(query);
+      const fields = [dialog.number, dialog.title, dialog.name, ...(dialog.related ?? [])];
+      const match = fields.join(' ').toLowerCase().includes(query);
+      if (native) {
+        const category = dialog.status === 'reserved' ? 'reserved'
+          : dialog.legacy ? 'legacy' : dialog.status === 'runtime' ? 'runtime' : dialog.group;
+        const included = family.value ? category === family.value : Boolean(query) || dialog.status === 'art';
+        row.hidden = !included || !match;
+      } else {
+        row.hidden = (dialog.status === 'reserved') !== onlyReserved ||
+          Boolean(!onlyReserved && family.value && dialog.group !== family.value) || !match;
+      }
       if (row.hidden) continue;
       first ??= dialog;
       matches++;
     }
-    count.textContent = onlyReserved ? `${matches} of ${reservedCount} reserved IDs` :
+    if (native) count.textContent = matches + (matches === 1 ? ' result' : ' results');
+    else count.textContent = onlyReserved ? `${matches} of ${reservedCount} reserved IDs` :
       `${matches} of ${dialogs.length - reservedCount} dialogs`;
     if (!rows.some(({dialog, row}) => dialog === selected && !row.hidden)) selected = first;
     updateSelection();
