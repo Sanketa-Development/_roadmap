@@ -223,7 +223,50 @@ function renderUiDialogs(panel, data, el, button, version) {
   const status = el('p', 'muted');
   status.setAttribute('role', 'status');
   caption.append(title, meta);
-  canvas.append(image, status);
+  const samples = el('input');
+  samples.type = 'checkbox';
+  samples.checked = true;
+  const sampleLabel = el('label');
+  sampleLabel.append(samples, ' Show sample values');
+  sampleLabel.hidden = true;
+  const frame = el('div');
+  frame.style.cssText = 'position:relative;max-width:100%;min-width:0';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  svg.setAttribute('aria-hidden', 'true');
+  const icons = dialogs.find(d => d.sampleIcons)?.sampleIcons ?? {};
+  function showSamples() {
+    svg.replaceChildren();
+    sampleLabel.hidden = !selected?.samples?.length || image.hidden;
+    if (sampleLabel.hidden || !samples.checked) return;
+    svg.setAttribute('viewBox', `0 0 ${selected.width} ${selected.height}`);
+    for (const [kind, x, y, value, color, anchor] of selected.samples) {
+      const node = document.createElementNS(svg.namespaceURI, kind);
+      node.setAttribute('x', x);
+      node.setAttribute('y', y);
+      if (kind === 'text') {
+        node.setAttribute('fill', color);
+        node.setAttribute('text-anchor', anchor);
+        node.style.cssText = 'font:11px Tahoma,Arial,sans-serif;dominant-baseline:central;text-shadow:1px 1px #000';
+        node.textContent = value;
+      } else if (kind === 'image') {
+        node.setAttribute('width', color);
+        node.setAttribute('height', color);
+        node.setAttribute('href', icons[value]);
+      } else {
+        node.setAttribute('width', value);
+        node.setAttribute('height', color);
+        node.setAttribute('fill', anchor);
+      }
+      svg.append(node);
+    }
+  }
+  samples.addEventListener('change', showSamples);
+  if (native) {
+    caption.append(sampleLabel);
+    frame.append(image, svg);
+    canvas.append(frame, status);
+  } else canvas.append(image, status);
   viewer.append(caption, canvas);
   gallery.append(sidebar, viewer);
   panel.append(gallery);
@@ -235,6 +278,7 @@ function renderUiDialogs(panel, data, el, button, version) {
     request?.abort();
     request = undefined;
     image.hidden = true;
+    if (native) showSamples();
     image.removeAttribute('src');
     if (url) URL.revokeObjectURL(url);
     url = undefined;
@@ -273,6 +317,7 @@ function renderUiDialogs(panel, data, el, button, version) {
       await image.decode();
       if (request !== load) return;
       image.hidden = false;
+      if (native) showSamples();
       status.textContent = native && selected.note ? selected.note : selected.missing ? 'Some authored artwork references are unresolved in the ' + version + ' source.' :
         selected.example ? 'Example values for this preview.' : '';
     } catch {
@@ -302,7 +347,7 @@ function renderUiDialogs(panel, data, el, button, version) {
     let first = null;
     let matches = 0;
     for (const {dialog, row} of rows) {
-      const fields = [dialog.number, dialog.title, dialog.name, ...(dialog.related ?? [])];
+      const fields = [dialog.number, dialog.title, dialog.name, ...(dialog.keywords ?? []), ...(dialog.related ?? [])];
       const match = fields.join(' ').toLowerCase().includes(query);
       if (native) {
         const category = dialog.status === 'reserved' ? 'reserved'
