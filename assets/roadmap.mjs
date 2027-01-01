@@ -1,6 +1,6 @@
 import { unseal } from './crypto.mjs';
 import { route, filteredGroups, itemCategoryRows, filteredItemRows, validate, checklistPercent, patchNoteRecords } from './model.mjs?v=20261129-projects';
-import { createSkillRecordingDialog, loadSkillPreview, renderPreviewSections } from './preview.mjs?v=20270101-k6-native-v4-dialogs';
+import { createSkillRecordingDialog, loadSkillPreview, renderPreviewSections } from './preview.mjs?v=20270101-sanketa-ui-v1-dialogs';
 
 const $ = selector => document.querySelector(selector);
 const isTantra = document.body.dataset.project === 'tantra';

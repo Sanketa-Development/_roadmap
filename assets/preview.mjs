@@ -14,6 +14,8 @@ export async function loadSkillPreview(password) {
   const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
   return {clips: index.clips, wearables: Array.isArray(index.wearables) ? index.wearables : [],
     k2Dialogs: Array.isArray(index.k2Dialogs) ? index.k2Dialogs : [],
+    sanketaDialogs: Array.isArray(index.sanketaDialogs) ? index.sanketaDialogs : [],
+    sanketaTerrain: index.sanketaTerrain,
     k6Dialogs: Array.isArray(index.k6Dialogs) ? index.k6Dialogs : [], key, revision: index.revision};
 }
 
@@ -174,11 +176,14 @@ function renderWearables(panel, data, el, button) {
 }
 
 function renderUiDialogs(panel, data, el, button, version) {
-  const dialogs = data?.[version === "K6" ? "k6Dialogs" : "k2Dialogs"] ?? [];
+  const sanketa = version === 'SANKETA';
+  const dialogs = data?.[version.toLowerCase() + 'Dialogs'] ?? [];
   const reservedCount = dialogs.filter(dialog => dialog.status === 'reserved').length;
   const intro = el('div', 'page-intro');
-  const native = version === 'K6';
-  const description = native
+  const native = sanketa || version === 'K6';
+  const description = sanketa
+    ? 'K2 artwork on the K6 layout. Switch off the Mandara backdrop to inspect the panel edges.'
+    : native
     ? 'RAW_CLIENT captures and legacy SYS reconstructions. Select a dialog for details about sample values and unavailable textures.'
     : 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.';
   intro.append(el('h2', '', version + ' UI'), el('p', '', description));
@@ -229,6 +234,24 @@ function renderUiDialogs(panel, data, el, button, version) {
   const sampleLabel = el('label');
   sampleLabel.append(samples, ' Show sample values');
   sampleLabel.hidden = true;
+  if (sanketa && data.sanketaTerrain) {
+    const terrain = el('input');
+    terrain.type = 'checkbox';
+    terrain.checked = true;
+    const terrainLabel = el('label');
+    terrainLabel.append(terrain, ' Mandara backdrop');
+    const settings = el('div');
+    settings.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-size:13px';
+    settings.append(sampleLabel, terrainLabel);
+    caption.append(settings);
+    function backdrop() {
+      canvas.style.backgroundImage = terrain.checked ? 'url("' + data.sanketaTerrain + '")' : '';
+      canvas.style.backgroundSize = 'cover';
+      canvas.style.backgroundPosition = 'center';
+    }
+    terrain.addEventListener('change', backdrop);
+    backdrop();
+  }
   const frame = el('div');
   frame.style.cssText = 'position:relative;max-width:100%;min-width:0';
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -263,15 +286,16 @@ function renderUiDialogs(panel, data, el, button, version) {
   }
   samples.addEventListener('change', showSamples);
   if (native) {
-    caption.append(sampleLabel);
+    if (!sampleLabel.parentNode) caption.append(sampleLabel);
     frame.append(image, svg);
-    canvas.append(frame, status);
+    canvas.append(frame);
+    (sanketa ? caption : canvas).append(status);
   } else canvas.append(image, status);
   viewer.append(caption, canvas);
   gallery.append(sidebar, viewer);
   panel.append(gallery);
 
-  let selected = dialogs.find(dialog => dialog.id === (native ? 'k6-main-204' : 'k2-main-1007')) ?? dialogs[0];
+  let selected = dialogs.find(dialog => dialog.id === (native ? version.toLowerCase() + '-main-204' : 'k2-main-1007')) ?? dialogs[0];
   let request, url;
   let active = false;
   function release() {
@@ -309,7 +333,8 @@ function renderUiDialogs(panel, data, el, button, version) {
     request = load;
     status.textContent = 'Loading preview…';
     try {
-      const picture = await loadPreviewMedia(data, selected.id, 'webp', 'image/webp', load.signal);
+      const mediaId = sanketa && selected.shared ? selected.id.replace(/^sanketa-/, 'k6-') : selected.id;
+      const picture = await loadPreviewMedia(data, mediaId, 'webp', 'image/webp', load.signal);
       if (request !== load) return;
       url = URL.createObjectURL(picture);
       image.alt = `${selected.title} · ${version} dialog ${selected.number}`;
@@ -380,7 +405,7 @@ function renderUiDialogs(panel, data, el, button, version) {
 
 export function renderPreviewSections(page, data, el, button) {
   const categories = [['skills', 'Skills'], ['wearables', 'Wearables'], ['weapons', 'Weapons'],
-    ['fashions', 'Fashions'], ['mounts', 'Mounts'], ['k2-ui', 'K2 UI'], ['k6-ui', 'K6 UI']];
+    ['fashions', 'Fashions'], ['mounts', 'Mounts'], ['k2-ui', 'K2 UI'], ['k6-ui', 'K6 UI'], ['sanketa-ui', 'SANKETA UI']];
   const navigation = el('nav', 'item-tabs preview-categories');
   navigation.setAttribute('aria-label', 'Preview categories');
   page.append(navigation);
@@ -391,12 +416,13 @@ export function renderPreviewSections(page, data, el, button) {
     const panel = el('section', 'preview-section'); panel.hidden = true;
     navigation.append(link); page.append(panel);
     sections.set(id, {link, panel});
-    if (id !== 'skills' && id !== 'wearables' && id !== 'k2-ui' && id !== 'k6-ui')
+    if (id !== 'skills' && id !== 'wearables' && id !== 'k2-ui' && id !== 'k6-ui' && id !== 'sanketa-ui')
       panel.append(el('h2', 'preview-empty-heading', label), el('p', 'empty-state', 'No recordings are available in this category yet.'));
   }
   const stopSkills = renderSkillPreview(sections.get('skills').panel, data, el, button);
   const wearables = renderWearables(sections.get('wearables').panel, data, el, button);
   const k2 = renderUiDialogs(sections.get('k2-ui').panel, data, el, button, 'K2');
+  const sanketa = renderUiDialogs(sections.get('sanketa-ui').panel, data, el, button, 'SANKETA');
   const k6 = renderUiDialogs(sections.get('k6-ui').panel, data, el, button, 'K6');
   return {
     select(hash) {
@@ -414,8 +440,10 @@ export function renderPreviewSections(page, data, el, button) {
       else k2.stop?.();
       if (category === 'k6-ui') k6.start?.();
       else k6.stop?.();
+      if (category === 'sanketa-ui') sanketa.start?.();
+      else sanketa.stop?.();
     },
-    stop() { stopSkills?.(); wearables.stop?.(); k2.stop?.(); k6.stop?.(); }
+    stop() { stopSkills?.(); wearables.stop?.(); k2.stop?.(); k6.stop?.(); sanketa.stop?.(); }
   };
 }
 
