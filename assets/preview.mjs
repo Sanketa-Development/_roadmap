@@ -179,7 +179,7 @@ function renderUiDialogs(panel, data, el, button, version) {
   const intro = el('div', 'page-intro');
   const native = version === 'K6';
   const description = native
-    ? 'Captured from RAW_CLIENT. Character values are examples. Live lists, maps and player items depend on the game session.'
+    ? 'RAW_CLIENT captures and legacy SYS reconstructions. Select a dialog for details about sample values and unavailable textures.'
     : 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.';
   intro.append(el('h2', '', version + ' UI'), el('p', '', description));
   panel.append(intro);
@@ -198,9 +198,9 @@ function renderUiDialogs(panel, data, el, button, version) {
   search.setAttribute('aria-label', search.placeholder);
   const family = el('select');
   family.setAttribute('aria-label', 'Dialog group');
-  const families = [['', native ? 'All captured dialogs' : 'All UI dialogs'], ...Object.entries(groups)];
+  const families = [['', native ? 'All previews' : 'All UI dialogs'], ...Object.entries(groups)];
   if (native) {
-    families.push(['runtime', 'Live controls'], ['legacy', 'SYS declarations without captures']);
+    families.push(['runtime', 'Live controls'], ['legacy', 'Legacy SYS layouts']);
   }
   if (reservedCount) families.push(['reserved', `Reserved IDs (${reservedCount})`]);
   for (const [id, label] of families) {
@@ -273,7 +273,7 @@ function renderUiDialogs(panel, data, el, button, version) {
       await image.decode();
       if (request !== load) return;
       image.hidden = false;
-      status.textContent = selected.missing ? 'Some authored artwork references are unresolved in the ' + version + ' source.' :
+      status.textContent = native && selected.note ? selected.note : selected.missing ? 'Some authored artwork references are unresolved in the ' + version + ' source.' :
         selected.example ? 'Example values for this preview.' : '';
     } catch {
       if (request === load) status.textContent = 'The dialog preview could not be loaded.';
@@ -306,7 +306,7 @@ function renderUiDialogs(panel, data, el, button, version) {
       const match = fields.join(' ').toLowerCase().includes(query);
       if (native) {
         const category = dialog.status === 'reserved' ? 'reserved'
-          : dialog.legacy ? 'legacy' : dialog.status === 'runtime' ? 'runtime' : dialog.group;
+          : dialog.legacy ? 'legacy' : (dialog.live || dialog.status === 'runtime') ? 'runtime' : dialog.group;
         const included = family.value ? category === family.value : Boolean(query) || dialog.status === 'art';
         row.hidden = !included || !match;
       } else {
