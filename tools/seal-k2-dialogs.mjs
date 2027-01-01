@@ -6,7 +6,9 @@ import { readPassword } from './seal-roadmap.mjs';
 
 if (!process.argv[2]) throw new Error('Pass the capture folder containing K2-DIALOGS.json and media/.');
 const root = resolve(process.argv[2]);
-const {dialogs} = JSON.parse(await readFile(resolve(root, 'K2-DIALOGS.json'), 'utf8'));
+const version = process.argv[3] === 'k6' ? 'k6' : 'k2';
+const field = version + 'Dialogs';
+const {dialogs} = JSON.parse(await readFile(resolve(root, version.toUpperCase() + '-DIALOGS.json'), 'utf8'));
 const output = new URL('../assets/preview/', import.meta.url);
 const indexPath = new URL('index.enc.json', output);
 const password = await readPassword();
@@ -19,14 +21,14 @@ const files = new Map();
 let reused = 0;
 for (const dialog of dialogs) {
   const {id, group, number, status, title} = dialog;
-  if (!/^k2-(main|intro|load)-\d+$/.test(id) || id !== `k2-${group}-${number}` ||
+  if (!['main', 'intro', 'load'].includes(group) || id !== `${version}-${group}-${number}` ||
       !Number.isInteger(number) || seen.has(id) || !title || !['art', 'reserved', 'runtime'].includes(status))
-    throw new Error(`Invalid K2 dialog ${id}.`);
+    throw new Error(`Invalid UI dialog ${id}.`);
   seen.add(id);
   if (status !== 'art') continue;
   const picture = await readFile(resolve(root, 'media', `${id}.webp`));
   if (picture.toString('ascii', 0, 4) !== 'RIFF' || picture.toString('ascii', 8, 12) !== 'WEBP')
-    throw new Error(`Invalid K2 image ${id}.`);
+    throw new Error(`Invalid UI image ${id}.`);
   const existing = await readFile(new URL(`${id}.webp.enc`, output)).catch(error => {
     if (error.code !== 'ENOENT') throw error;
   });
@@ -43,18 +45,18 @@ for (const dialog of dialogs) {
   const parameters = {name: 'AES-GCM', iv, additionalData};
   const body = await crypto.subtle.encrypt(parameters, key, picture);
   const verified = await crypto.subtle.decrypt(parameters, key, body);
-  if (!picture.equals(Buffer.from(verified))) throw new Error(`K2 image verification failed for ${id}.`);
+  if (!picture.equals(Buffer.from(verified))) throw new Error(`UI image verification failed for ${id}.`);
   files.set(id, Buffer.concat([iv, Buffer.from(body)]));
 }
-if (!files.size && !reused) throw new Error('No K2 artwork to seal.');
-if (!files.size && JSON.stringify(index.k2Dialogs) === JSON.stringify(dialogs)) {
-  console.log(`All ${reused} K2 previews and their catalog are current.`);
+if (!files.size && !reused) throw new Error('No UI artwork to seal.');
+if (!files.size && JSON.stringify(index[field]) === JSON.stringify(dialogs)) {
+  console.log(`All ${reused} UI previews and their catalog are current.`);
   process.exit(0);
 }
-const updated = {...index, k2Dialogs: dialogs, revision: randomBytes(8).toString('hex')};
+const updated = {...index, [field]: dialogs, revision: randomBytes(8).toString('hex')};
 const envelope = await seal(updated, password);
 if ((await unseal(envelope, password)).revision !== updated.revision)
   throw new Error('The encrypted K2 catalog did not verify.');
 for (const [id, encrypted] of files) await writeFile(new URL(`${id}.webp.enc`, output), encrypted);
 await writeFile(indexPath, JSON.stringify(envelope) + '\n');
-console.log(`Sealed ${files.size} updated previews and reused ${reused} for ${seen.size} K2 dialog entries.`);
+console.log(`Sealed ${files.size} updated previews and reused ${reused} for ${seen.size} UI dialog entries.`);

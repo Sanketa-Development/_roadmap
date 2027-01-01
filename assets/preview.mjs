@@ -13,7 +13,8 @@ export async function loadSkillPreview(password) {
   const bytes = Uint8Array.from(atob(index.mediaKey), character => character.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
   return {clips: index.clips, wearables: Array.isArray(index.wearables) ? index.wearables : [],
-    k2Dialogs: Array.isArray(index.k2Dialogs) ? index.k2Dialogs : [], key, revision: index.revision};
+    k2Dialogs: Array.isArray(index.k2Dialogs) ? index.k2Dialogs : [],
+    k6Dialogs: Array.isArray(index.k6Dialogs) ? index.k6Dialogs : [], key, revision: index.revision};
 }
 
 async function loadPreviewMedia(data, id, extension, type, signal) {
@@ -172,14 +173,17 @@ function renderWearables(panel, data, el, button) {
   };
 }
 
-function renderK2Dialogs(panel, data, el, button) {
-  const dialogs = data?.k2Dialogs ?? [];
+function renderUiDialogs(panel, data, el, button, version) {
+  const dialogs = data?.[version === "K6" ? "k6Dialogs" : "k2Dialogs"] ?? [];
   const reservedCount = dialogs.filter(dialog => dialog.status === 'reserved').length;
   const intro = el('div', 'page-intro');
-  intro.append(el('h2', '', 'K2 UI'), el('p', '', 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.'));
+  intro.append(el('h2', '', version + ' UI'), el('p', '', 'Browse the authored Main, Intro, and Loading dialogs. Some previews include labeled example values for fields the game fills at runtime.'));
+  if (version === 'K6') {
+    intro.append(el('p', 'muted', 'RAW_CLIENT layout preview. Some resource IDs resolve to unrelated files or missing textures. Affected dialogs are partial and may differ from the running client.'));
+  }
   panel.append(intro);
   if (!dialogs.length) {
-    panel.append(el('p', 'empty-state', 'The K2 dialog catalog is unavailable.'));
+    panel.append(el('p', 'empty-state', 'The ' + version + ' dialog catalog is unavailable.'));
     return {};
   }
 
@@ -220,7 +224,7 @@ function renderK2Dialogs(panel, data, el, button) {
   gallery.append(sidebar, viewer);
   panel.append(gallery);
 
-  let selected = dialogs.find(dialog => dialog.id === 'k2-main-1007') ?? dialogs[0];
+  let selected = dialogs.find(dialog => dialog.id === version.toLowerCase() + '-main-1007') ?? dialogs[0];
   let request, url;
   let active = false;
   function release() {
@@ -256,12 +260,12 @@ function renderK2Dialogs(panel, data, el, button) {
       const picture = await loadPreviewMedia(data, selected.id, 'webp', 'image/webp', load.signal);
       if (request !== load) return;
       url = URL.createObjectURL(picture);
-      image.alt = `${selected.title} · K2 dialog ${selected.number}`;
+      image.alt = `${selected.title} · ${version} dialog ${selected.number}`;
       image.src = url;
       await image.decode();
       if (request !== load) return;
       image.hidden = false;
-      status.textContent = selected.missing ? 'Some authored artwork is missing from the K2 packs.' :
+      status.textContent = selected.missing ? 'Some authored artwork references are unresolved in the ' + version + ' source.' :
         selected.example ? 'Example values for this preview.' : '';
     } catch {
       if (request === load) status.textContent = 'The dialog preview could not be loaded.';
@@ -314,7 +318,7 @@ function renderK2Dialogs(panel, data, el, button) {
 
 export function renderPreviewSections(page, data, el, button) {
   const categories = [['skills', 'Skills'], ['wearables', 'Wearables'], ['weapons', 'Weapons'],
-    ['fashions', 'Fashions'], ['mounts', 'Mounts'], ['k2-ui', 'K2 UI']];
+    ['fashions', 'Fashions'], ['mounts', 'Mounts'], ['k2-ui', 'K2 UI'], ['k6-ui', 'K6 UI']];
   const navigation = el('nav', 'item-tabs preview-categories');
   navigation.setAttribute('aria-label', 'Preview categories');
   page.append(navigation);
@@ -325,12 +329,13 @@ export function renderPreviewSections(page, data, el, button) {
     const panel = el('section', 'preview-section'); panel.hidden = true;
     navigation.append(link); page.append(panel);
     sections.set(id, {link, panel});
-    if (id !== 'skills' && id !== 'wearables' && id !== 'k2-ui')
+    if (id !== 'skills' && id !== 'wearables' && id !== 'k2-ui' && id !== 'k6-ui')
       panel.append(el('h2', 'preview-empty-heading', label), el('p', 'empty-state', 'No recordings are available in this category yet.'));
   }
   const stopSkills = renderSkillPreview(sections.get('skills').panel, data, el, button);
   const wearables = renderWearables(sections.get('wearables').panel, data, el, button);
-  const k2 = renderK2Dialogs(sections.get('k2-ui').panel, data, el, button);
+  const k2 = renderUiDialogs(sections.get('k2-ui').panel, data, el, button, 'K2');
+  const k6 = renderUiDialogs(sections.get('k6-ui').panel, data, el, button, 'K6');
   return {
     select(hash) {
       const requested = new URLSearchParams(hash.split('?')[1]).get('category');
@@ -345,8 +350,10 @@ export function renderPreviewSections(page, data, el, button) {
       else wearables.stop?.();
       if (category === 'k2-ui') k2.start?.();
       else k2.stop?.();
+      if (category === 'k6-ui') k6.start?.();
+      else k6.stop?.();
     },
-    stop() { stopSkills?.(); wearables.stop?.(); k2.stop?.(); }
+    stop() { stopSkills?.(); wearables.stop?.(); k2.stop?.(); k6.stop?.(); }
   };
 }
 
